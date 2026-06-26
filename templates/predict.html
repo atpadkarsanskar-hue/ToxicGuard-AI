@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToxicGuard AI — Classifier</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .predict-wrap { max-width: 800px; margin: 0 auto; padding: 4rem 2rem; }
+    .input-card, .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; }
+    textarea#comment { min-height: 120px; margin-bottom: 1rem; resize: vertical; }
+    .input-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .samples { display: flex; gap: 8px; margin-top: 8px; }
+    .sample-btn { font-size: 0.78rem; padding: 4px 10px; border: 1px solid var(--border); border-radius: 20px; background: transparent; color: var(--muted); cursor: pointer; }
+    .sample-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+    .result-card { display: none; }
+    .result-card.visible { display: block; }
+    .verdict { display: flex; align-items: center; gap: 14px; padding: 1.2rem; border-radius: 12px; margin-bottom: 1.5rem; }
+    .verdict-icon { font-size: 1.8rem; }
+    .verdict-text { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; }
+    .verdict-toxic { background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.2); }
+    .verdict-safe { background: rgba(46,204,113,0.08); border: 1px solid rgba(46,204,113,0.2); }
+    .meter-track { height: 8px; background: var(--surface2); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+    .meter-fill { height: 100%; width: 0%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('home') }}" class="logo">Toxic<span>Guard</span></a>
+    <div class="nav-links">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('about') }}">About</a>
+      <a href="{{ url_for('predict_page') }}" class="active">Classifier</a>
+    </div>
+  </nav>
+
+  <div class="predict-wrap">
+    <h1 class="section-title" style="font-size:2rem; margin-bottom:1.5rem;">AI Content Classifier</h1>
+
+    <div class="input-card">
+      <div class="form-group">
+        <label>Enter content string for predictive metrics</label>
+        <textarea id="comment" placeholder="Type or copy your message string directly here..."></textarea>
+      </div>
+      <div class="input-footer">
+        <div>
+          <div class="samples">
+            <button class="sample-btn" onclick="loadSample('clean')">Clean Post</button>
+            <button class="sample-btn" onclick="loadSample('toxic')">Toxic Post</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">
+          <span id="btnText">Run Scan</span>
+          <div class="spinner" id="btnSpinner"></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="verdict" id="verdictBox">
+        <div class="verdict-icon" id="verdictIcon"></div>
+        <div>
+          <div class="verdict-text" id="verdictText"></div>
+          <div id="verdictScore" style="font-size: 0.88rem; margin-top: 2px;"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted)">
+          <span>Safe Baseline</span>
+          <span>Toxicity Confidence</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="meterFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 ToxicGuard AI.</p>
+  </footer>
+
+  <script>
+    const clips = {
+      clean: 'This is a fantastic contribution! Thank you for detailing your process explicitly.',
+      toxic: 'You are completely useless. Get out of here right now, you absolute idiot.'
+    };
+
+    function loadSample(key) {
+      document.getElementById('comment').value = clips[key];
+    }
+
+    async function runAnalysis() {
+      const txt = document.getElementById('comment').value.trim();
+      if(!txt) return;
+
+      // Reset DOM state
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('btnSpinner').style.display = 'block';
+      document.getElementById('btnText').style.opacity = '0';
+      document.getElementById('resultCard').classList.remove('visible');
+
+      try {
+        const res = await fetch('/api/classify', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ comment: txt })
+        });
+        const out = await res.json();
+        
+        const isToxic = out.result === 'Toxic';
+        const box = document.getElementById('verdictBox');
+        
+        box.className = 'verdict ' + (isToxic ? 'verdict-toxic' : 'verdict-safe');
+        document.getElementById('verdictIcon').textContent = isToxic ? '⚠️' : '✅';
+        document.getElementById('verdictText').textContent = isToxic ? 'Toxic Matrix Flagged' : 'Clean Content Approved';
+        document.getElementById('verdictText').style.color = isToxic ? 'var(--accent)' : 'var(--success)';
+        document.getElementById('verdictScore').textContent = `Toxicity distribution evaluated at: ${out.toxic_percentage}%`;
+        document.getElementById('verdictScore').style.color = isToxic ? 'var(--accent)' : 'var(--success)';
+        
+        const fill = document.getElementById('meterFill');
+        fill.style.width = '0%';
+        fill.style.background = isToxic ? 'var(--accent)' : 'var(--success)';
+        
+        document.getElementById('resultCard').classList.add('visible');
+        setTimeout(() => fill.style.width = out.toxic_percentage + '%', 100);
+
+      } catch(err) {
+        alert('Server dropped request. Attempt execution retry.');
+      } finally {
+        document.getElementById('analyzeBtn').disabled = false;
+        document.getElementById('btnSpinner').style.display = 'none';
+        document.getElementById('btnText').style.opacity = '1';
+      }
+    }
+  </script>
+</body>
+</html>

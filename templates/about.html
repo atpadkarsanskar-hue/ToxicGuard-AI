@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToxicGuard AI — About</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .about-wrap { max-width: 720px; margin: 0 auto; padding: 4rem 2rem; }
+    .tech-stack { display: flex; flex-wrap: wrap; gap: 10px; margin: 2rem 0; }
+    .tech-pill { padding: 6px 16px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('home') }}" class="logo">Toxic<span>Guard</span></a>
+    <div class="nav-links">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('about') }}" class="active">About</a>
+      <a href="{{ url_for('contact') }}">Contact</a>
+      <a href="{{ url_for('predict_page') }}" class="btn btn-primary">Get Started</a>
+    </div>
+  </nav>
+
+  <div class="about-wrap">
+    <h1 class="section-title" style="margin-bottom:1.5rem;">About the <span>Project</span></h1>
+    <p class="subtitle" style="margin-bottom:2rem;">ToxicGuard AI leverages Natural Language Processing (NLP) models to analyze modern language patterns and isolate destructive content structures.</p>
+
+    <h3 style="font-family:'Syne', sans-serif; margin-bottom: 1rem;">Core Architecture</h3>
+    <p style="color:var(--muted); margin-bottom:1.5rem;">The underlying machine learning algorithm processes text inputs through TF-IDF (Term Frequency-Inverse Document Frequency) text feature extractions before executing classification algorithms built on structural matrices.</p>
+
+    <div class="tech-stack">
+      <span class="tech-pill">Python 3</span>
+      <span class="tech-pill">Flask Server</span>
+      <span class="tech-pill">Scikit-Learn</span>
+      <span class="tech-pill">Pandas Dataframes</span>
+      <span class="tech-pill">TF-IDF Models</span>
+      <span class="tech-pill">Logistic Regression</span>
+      <span class="tech-pill">HTML5 / CSS3 / JS</span>
+    </div>
+
+    <div style="margin-top:3rem; text-align:center;">
+      <a href="{{ url_for('predict_page') }}" class="btn btn-primary">Try the Classifier Now</a>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 ToxicGuard AI.</p>
+  </footer>
+</body>
+</html>
