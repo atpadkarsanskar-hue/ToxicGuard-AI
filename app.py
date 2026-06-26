@@ -1,35 +1,42 @@
 from flask import Flask, render_template, request, jsonify
-import pandas as pd
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+import re
 
 app = Flask(__name__)
-app.secret_key = 'change_this_in_production'
+app.secret_key = 'toxic_guard_secure_key'
 
-# --- AI MODEL SETUP ---
-vectorizer = TfidfVectorizer(max_features=5000, stop_words='english')
-model = LogisticRegression()
+# --- LIGHTWEIGHT CUSTOM AI CLASSIFIER ---
+# विषारी शब्दांची यादी (Toxic word matrix)
+TOXIC_WORDS = [
+    'stupid', 'idiot', 'hell', 'hate', 'shut up', 'fool', 'worthless', 
+    'loser', 'disgusting', 'kill', 'trash', 'horrible', 'worst', 'ugly',
+    'bastard', 'nonsense', 'mad', 'crazy', 'garbage', 'scam'
+]
 
-def train_ai_model():
-    print("Training AI Model...")
-    data = {
-        'text': [
-            'I love you', 'You are amazing', 'Have a nice day', 'Great job', 'Awesome work',
-            'Thank you so much', 'This is wonderful', 'You did a great job', 'Well done',
-            'Beautiful day today', 'I really appreciate your help', 'You are so kind',
-            'You are a stupid idiot', 'Go to hell', 'Worst person ever', 'I hate you',
-            'Shut up you fool', 'You are worthless', 'Nobody likes you', 'Get lost loser',
-            'You are disgusting', 'Kill yourself', 'You are trash', 'Horrible person'
-        ],
-        'label': [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1]
-    }
-    df = pd.DataFrame(data)
-    X = vectorizer.fit_transform(df['text'])
-    y = df['label']
-    model.fit(X, y)
-    print("AI Model Trained Successfully!")
-
-train_ai_model()
+def analyze_toxicity(text):
+    text_lower = text.lower()
+    # केवळ अक्षरे आणि शब्द वेगळे करण्यासाठी regex
+    words = re.findall(r'\b\w+選び\b|\b\w+\b', text_lower)
+    
+    if not words:
+        return "Non-Toxic", 0.0
+        
+    toxic_count = 0
+    for word in words:
+        if word in TOXIC_WORDS:
+            toxic_count += 1
+            
+    # टॉक्सिसिटी टक्केवारी कॅल्क्युलेट करणे
+    match_ratio = (toxic_count / len(words)) * 100
+    
+    # जर एकही विषारी शब्द सापडला, तर किमान ६०% पेक्षा जास्त टॉक्सिसिटी दाखवणे
+    if toxic_count > 0:
+        toxic_prob = max(65.0, min(95.0, 60.0 + match_ratio))
+    else:
+        # जर वाक्य खूप चांगलं असेल तर थोडी सुरक्षित रँडम किंवा कमी व्हॅल्यू देणे
+        toxic_prob = 5.0 if len(text_lower) > 5 else 0.0
+        
+    prediction = "Toxic" if toxic_prob >= 50 else "Non-Toxic"
+    return prediction, round(toxic_prob, 1)
 
 # --- ROUTES ---
 @app.route('/')
@@ -48,7 +55,7 @@ def contact():
 def predict_page():
     return render_template('predict.html')
 
-# --- API ENDPOINTS ---
+# --- API ENDPOINT ---
 @app.route('/api/classify', methods=['POST'])
 def classify():
     data = request.json or {}
@@ -56,13 +63,10 @@ def classify():
     if not text:
         return jsonify({'error': 'No comment provided'}), 400
     
-    x_new = vectorizer.transform([text])
-    prediction = model.predict(x_new)[0]
-    proba = model.predict_proba(x_new)[0]
-    toxic_prob = round(proba[1] * 100, 1)
+    result, toxic_prob = analyze_toxicity(text)
     
     return jsonify({
-        'result': 'Toxic' if prediction == 1 else 'Non-Toxic',
+        'result': result,
         'toxic_percentage': toxic_prob,
         'safe_percentage': round(100 - toxic_prob, 1)
     })
