@@ -5,7 +5,7 @@ app = Flask(__name__)
 app.secret_key = 'toxic_guard_secure_key'
 
 # --- LIGHTWEIGHT CUSTOM AI CLASSIFIER ---
-# विषारी शब्दांची यादी (Toxic word matrix)
+# ... बाकीचा खालील संपूर्ण कोड तसाच ठेवा जो आपण आधीच्या स्टेपमध्ये लिहिला होता ...
 TOXIC_WORDS = [
     'stupid', 'idiot', 'hell', 'hate', 'shut up', 'fool', 'worthless', 
     'loser', 'disgusting', 'kill', 'trash', 'horrible', 'worst', 'ugly',
